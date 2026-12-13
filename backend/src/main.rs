@@ -1,6 +1,9 @@
+// Several storage/repository/database methods are part of the intended API
+// but not yet called by handlers; keep them without failing clippy -D warnings.
+#![allow(dead_code)]
+
 use axum::{
     http::StatusCode,
-    middleware,
     response::Json,
     routing::{delete, get, post, put},
     Router,

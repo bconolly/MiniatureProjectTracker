@@ -1,9 +1,7 @@
 use crate::database::Database;
 use chrono::Utc;
-use shared_types::{
-    CreateMiniatureRequest, Miniature, MiniatureType, ProgressStatus, UpdateMiniatureRequest,
-};
-use sqlx::{Pool, Postgres, Row, Sqlite};
+use shared_types::{CreateMiniatureRequest, Miniature, ProgressStatus, UpdateMiniatureRequest};
+use sqlx::Row;
 
 pub struct MiniatureRepository;
 

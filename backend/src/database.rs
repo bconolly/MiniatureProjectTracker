@@ -1,6 +1,6 @@
 use sqlx::{migrate::MigrateDatabase, Pool, Postgres, Row, Sqlite};
 use std::time::Duration;
-use tracing::{error, info, warn};
+use tracing::{error, info};
 
 #[derive(Clone)]
 pub enum Database {

@@ -1,7 +1,7 @@
 use crate::database::Database;
 use chrono::Utc;
-use shared_types::{CreateProjectRequest, GameSystem, Project, UpdateProjectRequest};
-use sqlx::{Pool, Postgres, Row, Sqlite};
+use shared_types::{CreateProjectRequest, Project, UpdateProjectRequest};
+use sqlx::Row;
 
 pub struct ProjectRepository;
 

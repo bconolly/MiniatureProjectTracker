@@ -1,7 +1,7 @@
 use crate::database::Database;
 use chrono::Utc;
 use shared_types::{CreateRecipeRequest, MiniatureType, PaintingRecipe, UpdateRecipeRequest};
-use sqlx::{Pool, Postgres, Row, Sqlite};
+use sqlx::Row;
 
 pub struct RecipeRepository;
 

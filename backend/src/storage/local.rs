@@ -1,8 +1,7 @@
 use super::{StorageBackend, StorageError};
 use async_trait::async_trait;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use tokio::fs;
-use uuid::Uuid;
 
 pub struct LocalStorage {
     base_path: PathBuf,
@@ -97,5 +96,28 @@ impl StorageBackend for LocalStorage {
         let sanitized_path = self.sanitize_path(file_path)?;
         let url = format!("{}/{}", self.base_url.trim_end_matches('/'), sanitized_path);
         Ok(url)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn sanitize_path_strips_traversal_sequences() {
+        let dir = std::env::temp_dir().join("mpt_sanitize_test");
+        let storage = LocalStorage::new(dir.to_string_lossy().to_string(), "/uploads".into())
+            .await
+            .unwrap();
+        for p in [
+            "../../../etc/passwd",
+            "..\\..\\windows\\system32",
+            "....//....//etc/passwd",
+        ] {
+            let s = storage.sanitize_path(p).unwrap();
+            assert!(!s.contains(".."), "{p} -> {s}");
+            assert!(!s.starts_with('/'), "{p} -> {s}");
+        }
+        assert!(storage.sanitize_path("..").is_err());
     }
 }
