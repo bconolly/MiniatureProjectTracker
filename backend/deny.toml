@@ -111,6 +111,10 @@ ignore = [
     # No upstream fix is available; revisit once sqlx publishes a version
     # that removes the unused optional dep.
     "RUSTSEC-2023-0071",
+    # libsqlite3-sys 0.30.1 (bundled C SQLite, CVE-2026-119375, medium 6.8).
+    # Fixed in libsqlite3-sys >=0.39.0, but sqlx 0.8.6 and 0.9.1 both still
+    # pin 0.30.x. Temporary ignore: revisit when sqlx updates libsqlite3-sys.
+    "RUSTSEC-2026-0459",
 ]
 # Threshold for security vulnerabilities, any vulnerability with a CVSS score
 # lower than this value will be ignored. Note that ignored advisories will still
