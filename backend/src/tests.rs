@@ -5,8 +5,7 @@ mod property_tests {
     use quickcheck::TestResult;
     use quickcheck_macros::quickcheck;
     use shared_types::{
-        CreateMiniatureRequest, CreateProjectRequest, MiniatureType, ProgressStatus,
-        UpdateProjectRequest,
+        CreateMiniatureRequest, CreateProjectRequest, MiniatureType, UpdateProjectRequest,
     };
     use std::time::Duration;
 

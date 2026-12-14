@@ -9,7 +9,6 @@ use axum::{
     response::Json,
 };
 use chrono::Utc;
-use serde_json::json;
 use shared_types::{ErrorDetails, ErrorResponse, Photo};
 
 const MAX_FILE_SIZE: usize = 10 * 1024 * 1024; // 10MB

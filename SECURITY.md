@@ -30,7 +30,7 @@ We provide security updates for the following versions:
 
 ### 3. Data Protection
 
-- **Database Security**: SQLite/PostgreSQL with proper connection pooling
+- **Database Security**: SQLite with proper connection pooling
 - **File Storage**: Secure file upload handling with type validation
 - **Data Validation**: Comprehensive input validation at API boundaries
 

@@ -1,5 +1,5 @@
 # Multi-stage build for Rust backend
-FROM rust:1.75 as backend-builder
+FROM rust:1.97 as backend-builder
 
 WORKDIR /app
 
@@ -10,13 +10,14 @@ COPY shared-types/Cargo.toml ./shared-types/
 
 # Copy source code
 COPY backend/src ./backend/src
+COPY backend/migrations ./backend/migrations
 COPY shared-types/src ./shared-types/src
 
 # Build the backend
 RUN cargo build --release --bin miniature-painting-tracker-backend
 
 # Frontend build stage
-FROM node:18-alpine as frontend-builder
+FROM node:22-alpine as frontend-builder
 
 WORKDIR /app/frontend
 
@@ -33,7 +34,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # Final runtime stage
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 # Install runtime dependencies
 RUN apt-get update && apt-get install -y \

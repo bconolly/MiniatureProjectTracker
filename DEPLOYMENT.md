@@ -71,13 +71,6 @@ For production-like local deployment:
 
 This builds optimized versions and serves the frontend from the backend.
 
-### PostgreSQL Testing
-
-To test with PostgreSQL (similar to AWS setup):
-```bash
-./scripts/docker-postgres.sh
-```
-
 ## Environment Configuration
 
 ### Local Development (.env.local)
@@ -92,12 +85,6 @@ To test with PostgreSQL (similar to AWS setup):
 - Info logging
 - Production CORS settings
 
-### PostgreSQL Testing (.env.postgres)
-- PostgreSQL database
-- Local file storage
-- Info logging
-- Development CORS settings
-
 ## File Structure
 
 ```
@@ -107,13 +94,11 @@ To test with PostgreSQL (similar to AWS setup):
 ├── .dockerignore            # Docker build exclusions
 ├── .env.local               # Local development environment
 ├── .env.docker              # Docker environment
-├── .env.postgres            # PostgreSQL environment
 ├── scripts/
 │   ├── setup-local.sh       # Local setup script
 │   ├── dev-start.sh         # Native development servers
 │   ├── docker-dev.sh        # Docker development
-│   ├── docker-prod.sh       # Docker production
-│   └── docker-postgres.sh   # Docker with PostgreSQL
+│   └── docker-prod.sh       # Docker production
 └── quick-start.sh           # Interactive startup script
 ```
 
@@ -136,11 +121,7 @@ To test with PostgreSQL (similar to AWS setup):
 
 To reset the database:
 ```bash
-# For SQLite
 rm backend/miniature_tracker.db*
-
-# For PostgreSQL
-docker-compose --profile postgres down -v
 ```
 
 ## Next Steps

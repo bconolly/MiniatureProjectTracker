@@ -109,9 +109,8 @@ echo ""
 echo "Choose your preferred development method:"
 echo "1) Native development (recommended for development)"
 echo "2) Docker development (good for testing)"
-echo "3) Docker with PostgreSQL (cloud-like testing)"
 echo ""
-read -p "Enter your choice (1-3): " choice
+read -p "Enter your choice (1-2): " choice
 
 case $choice in
     1)
@@ -121,10 +120,6 @@ case $choice in
     2)
         echo "🐳 Starting Docker development environment..."
         ./scripts/docker-dev.sh
-        ;;
-    3)
-        echo "🐳🐘 Starting Docker with PostgreSQL..."
-        ./scripts/docker-postgres.sh
         ;;
     *)
         echo "Invalid choice. Please run ./quick-start.sh again."
@@ -145,7 +140,6 @@ echo "   1. Run './quick-start.sh' to start the development environment"
 echo "   2. Or run individual scripts:"
 echo "      - './scripts/dev-start.sh' for native development"
 echo "      - './scripts/docker-dev.sh' for Docker development"
-echo "      - './scripts/docker-postgres.sh' for PostgreSQL testing"
 echo ""
 echo "🌐 Once started, access the application at:"
 echo "   - Frontend: http://localhost:5173 (development) or http://localhost:3000 (production)"

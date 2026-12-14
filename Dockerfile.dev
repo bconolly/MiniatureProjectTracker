@@ -1,5 +1,5 @@
 # Development Dockerfile with hot reload
-FROM rust:1.75
+FROM rust:1.97
 
 # Install Node.js for frontend development
 RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
