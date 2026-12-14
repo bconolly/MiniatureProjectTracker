@@ -1,5 +1,5 @@
 # Multi-stage build for Rust backend
-FROM rust:1.75 as backend-builder
+FROM rust:1.97 as backend-builder
 
 WORKDIR /app
 
@@ -16,7 +16,7 @@ COPY shared-types/src ./shared-types/src
 RUN cargo build --release --bin miniature-painting-tracker-backend
 
 # Frontend build stage
-FROM node:18-alpine as frontend-builder
+FROM node:22-alpine as frontend-builder
 
 WORKDIR /app/frontend
 
