@@ -170,8 +170,8 @@ jobs:
     
     - name: Install cargo-audit and cargo-deny
       run: |
-        cargo install cargo-audit
-        cargo install cargo-deny
+        command -v cargo-audit >/dev/null || cargo install cargo-audit --locked
+        command -v cargo-deny >/dev/null || cargo install cargo-deny --locked
     
     - name: Run Rust security audit
       # --ignore RUSTSEC-2023-0071 --ignore RUSTSEC-2026-0459 --ignore RUSTSEC-2026-0543: rsa Marvin attack — only reachable via

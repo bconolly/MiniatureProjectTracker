@@ -46,9 +46,9 @@ jobs:
     
     - name: Install security tools
       run: |
-        cargo install cargo-audit --locked
-        cargo install cargo-deny --locked
-        cargo install cargo-outdated --locked
+        command -v cargo-audit >/dev/null || cargo install cargo-audit --locked
+        command -v cargo-deny >/dev/null || cargo install cargo-deny --locked
+        command -v cargo-outdated >/dev/null || cargo install cargo-outdated --locked
     
     - name: Run Rust security audit
       # --ignore RUSTSEC-2023-0071 --ignore RUSTSEC-2026-0459 --ignore RUSTSEC-2026-0543: rsa Marvin attack — only reachable via

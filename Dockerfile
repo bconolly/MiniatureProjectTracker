@@ -10,6 +10,7 @@ COPY shared-types/Cargo.toml ./shared-types/
 
 # Copy source code
 COPY backend/src ./backend/src
+COPY backend/migrations ./backend/migrations
 COPY shared-types/src ./shared-types/src
 
 # Build the backend
