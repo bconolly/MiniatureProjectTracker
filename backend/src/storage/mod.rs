@@ -1,5 +1,4 @@
 use async_trait::async_trait;
-use std::path::Path;
 
 pub mod local;
 pub mod s3;

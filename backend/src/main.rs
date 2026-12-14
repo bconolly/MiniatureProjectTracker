@@ -1,6 +1,9 @@
+// Several storage/repository/database methods are part of the intended API
+// but not yet called by handlers; keep them without failing clippy -D warnings.
+#![allow(dead_code)]
+
 use axum::{
     http::StatusCode,
-    middleware,
     response::Json,
     routing::{delete, get, post, put},
     Router,
@@ -62,6 +65,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Build our application with routes and middleware
     let app = Router::new()
         .route("/", get(health_check))
+        .route("/health", get(health_check))
         .route("/api/projects", get(handlers::projects::list_projects))
         .route("/api/projects", post(handlers::projects::create_project))
         .route("/api/projects/:id", get(handlers::projects::get_project))
