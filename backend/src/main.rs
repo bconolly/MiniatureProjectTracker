@@ -65,6 +65,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Build our application with routes and middleware
     let app = Router::new()
         .route("/", get(health_check))
+        .route("/health", get(health_check))
         .route("/api/projects", get(handlers::projects::list_projects))
         .route("/api/projects", post(handlers::projects::create_project))
         .route("/api/projects/:id", get(handlers::projects::get_project))
