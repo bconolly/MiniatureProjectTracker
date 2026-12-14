@@ -144,7 +144,7 @@ jobs:
     
     - name: Test Docker image
       run: |
-        docker run --rm -d --name test-container -p 3000:3000 \
+        docker run -d --name test-container -p 3000:3000 \
           -e DATABASE_URL=sqlite:./test.db \
           -e STORAGE_TYPE=local \
           -e LOCAL_STORAGE_PATH=./uploads \
@@ -162,12 +162,12 @@ jobs:
         if [ -z "$ok" ]; then
           echo "Health check failed; container logs:"
           docker logs test-container || true
-          docker stop test-container || true
+          docker rm -f test-container || true
           exit 1
         fi
         
         # Stop container
-        docker stop test-container
+        docker rm -f test-container
 
   security-audit:
     name: Security Audit
