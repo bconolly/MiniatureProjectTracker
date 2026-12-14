@@ -7,14 +7,13 @@ This directory contains the AWS CDK infrastructure code for deploying the Miniat
 The infrastructure includes:
 
 - **VPC**: Multi-AZ VPC with public, private, and database subnets
-- **RDS**: PostgreSQL database with automated backups and monitoring
+- **EFS**: Encrypted file system holding the SQLite database (mounted at `/data`, automatic backups). The service runs a single task because SQLite supports only one writer
 - **S3**: Bucket for photo storage with proper CORS configuration
 - **ECS**: Fargate service running the containerized application
 - **ALB**: Application Load Balancer for high availability
 - **CloudFront**: CDN for global content delivery
 - **Auto Scaling**: CPU and memory-based scaling policies
 - **IAM**: Least-privilege roles and policies
-- **Secrets Manager**: Secure database credential storage
 - **CloudWatch**: Logging and monitoring
 
 ## Prerequisites
@@ -37,12 +36,7 @@ npm install
 ./scripts/deploy.sh -e dev
 ```
 
-3. **Run database migrations**:
-```bash
-./scripts/migrate.sh -e dev
-```
-
-4. **Access your application** using the CloudFront URL from the deployment outputs.
+3. **Access your application** using the CloudFront URL from the deployment outputs.
 
 ## Deployment Commands
 
@@ -65,15 +59,9 @@ npm install
 ./scripts/deploy.sh -e dev --skip-build
 ```
 
-### Run Database Migrations
+### Database Migrations
 
-```bash
-# Migrate development database
-./scripts/migrate.sh -e dev
-
-# Migrate production database
-./scripts/migrate.sh -e prod
-```
+Migrations run automatically when the application starts.
 
 ### Destroy Infrastructure
 
@@ -136,8 +124,7 @@ After deployment, the following outputs are available:
 - **LoadBalancerDNS**: Direct ALB endpoint
 - **CloudFrontURL**: CDN endpoint (recommended for production)
 - **S3BucketName**: Photo storage bucket name
-- **DatabaseEndpoint**: RDS endpoint
-- **DatabaseSecretArn**: Credentials secret ARN
+- **DatabaseFileSystemId**: EFS file system ID holding the SQLite database
 
 ## Cost Optimization
 
@@ -202,8 +189,8 @@ aws ecs describe-services --cluster miniature-tracker-dev --services miniature-t
 # View CloudWatch logs
 aws logs tail /ecs/miniature-tracker-dev --follow
 
-# Check database status
-aws rds describe-db-instances --db-instance-identifier miniaturetracker-database
+# Check the database file system
+aws efs describe-file-systems
 
 # View S3 bucket contents
 aws s3 ls s3://miniature-tracker-photos-dev-ACCOUNT-ID/

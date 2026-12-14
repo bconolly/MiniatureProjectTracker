@@ -1,12 +1,6 @@
 {
   "environment": "prod",
   "region": "us-east-1",
-  "database": {
-    "instanceType": "t3.small",
-    "multiAz": true,
-    "backupRetention": 7,
-    "deletionProtection": true
-  },
   "ecs": {
     "cpu": 512,
     "memory": 1024,

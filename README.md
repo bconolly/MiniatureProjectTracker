@@ -8,7 +8,7 @@ A comprehensive project tracking system for Warhammer miniature painting project
 - **Miniature Tracking** - Track individual models with progress status (unpainted → primed → basecoated → detailed → completed)
 - **Photo Documentation** - Upload and manage progress photos for each miniature
 - **Recipe Management** - Save and organize painting techniques, color schemes, and step-by-step guides
-- **Flexible Deployment** - Run locally with SQLite or deploy to AWS with RDS/S3
+- **Flexible Deployment** - Run locally with SQLite or deploy to AWS with EFS/S3
 
 ## 🚀 Quick Start
 
@@ -141,13 +141,10 @@ Complete AWS infrastructure using CDK:
 # Deploy infrastructure
 cd infrastructure
 ./scripts/deploy.sh -e prod
-
-# Run database migrations
-./scripts/migrate.sh -e prod
 ```
 
 **AWS Resources:**
-- **RDS PostgreSQL** - Production database (⚠️ no longer supported by the backend, which is SQLite-only; the CDK stack needs reworking)
+- **EFS** - Persistent storage for the SQLite database (single ECS task)
 - **S3** - Photo storage with proper permissions
 - **ECS Fargate** - Container hosting with auto-scaling
 - **Application Load Balancer** - Traffic distribution

@@ -1,14 +1,14 @@
 import * as cdk from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
-import * as rds from 'aws-cdk-lib/aws-rds';
+import * as efs from 'aws-cdk-lib/aws-efs';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as ecs from 'aws-cdk-lib/aws-ecs';
 import * as ecsPatterns from 'aws-cdk-lib/aws-ecs-patterns';
+import * as elbv2 from 'aws-cdk-lib/aws-elasticloadbalancingv2';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
-import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 
 export interface MiniatureTrackerStackProps extends cdk.StackProps {
@@ -36,11 +36,6 @@ export class MiniatureTrackerStack extends cdk.Stack {
           name: 'Private',
           subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS,
         },
-        {
-          cidrMask: 28,
-          name: 'Database',
-          subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
-        },
       ],
     });
 
@@ -67,39 +62,15 @@ export class MiniatureTrackerStack extends cdk.Stack {
       ],
     });
 
-    // Database credentials secret
-    const dbCredentials = new secretsmanager.Secret(this, 'DatabaseCredentials', {
-      secretName: `miniature-tracker-db-credentials-${environment}`,
-      generateSecretString: {
-        secretStringTemplate: JSON.stringify({ username: 'tracker_admin' }),
-        generateStringKey: 'password',
-        excludeCharacters: '"@/\\\'',
-        passwordLength: 32,
-      },
-    });
-
-    // RDS PostgreSQL database
-    const database = new rds.DatabaseInstance(this, 'Database', {
-      engine: rds.DatabaseInstanceEngine.postgres({
-        version: rds.PostgresEngineVersion.VER_15,
-      }),
-      instanceType: environment === 'prod' 
-        ? ec2.InstanceType.of(ec2.InstanceClass.T3, ec2.InstanceSize.SMALL)
-        : ec2.InstanceType.of(ec2.InstanceClass.T3, ec2.InstanceSize.MICRO),
-      credentials: rds.Credentials.fromSecret(dbCredentials),
-      databaseName: 'miniature_tracker',
+    // Persistent storage for the SQLite database.
+    // The backend is SQLite-only, so the database file lives on an EFS volume
+    // mounted into the (single) task at /data.
+    const fileSystem = new efs.FileSystem(this, 'DatabaseFileSystem', {
       vpc,
-      vpcSubnets: {
-        subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
-      },
-      multiAz: environment === 'prod',
-      allocatedStorage: 20,
-      maxAllocatedStorage: 100,
-      deleteAutomatedBackups: environment !== 'prod',
-      backupRetention: environment === 'prod' ? cdk.Duration.days(7) : cdk.Duration.days(1),
-      deletionProtection: environment === 'prod',
-      removalPolicy: environment === 'prod' ? cdk.RemovalPolicy.SNAPSHOT : cdk.RemovalPolicy.DESTROY,
-      monitoringInterval: environment === 'prod' ? cdk.Duration.seconds(60) : undefined,
+      vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS },
+      encrypted: true,
+      enableAutomaticBackups: true,
+      removalPolicy: environment === 'prod' ? cdk.RemovalPolicy.RETAIN : cdk.RemovalPolicy.DESTROY,
     });
 
     // ECS Cluster
@@ -117,7 +88,7 @@ export class MiniatureTrackerStack extends cdk.Stack {
       ],
     });
 
-    // Task role with permissions for S3 and Secrets Manager
+    // Task role with permissions for S3
     const taskRole = new iam.Role(this, 'TaskRole', {
       assumedBy: new iam.ServicePrincipal('ecs-tasks.amazonaws.com'),
       inlinePolicies: {
@@ -138,17 +109,6 @@ export class MiniatureTrackerStack extends cdk.Stack {
             }),
           ],
         }),
-        SecretsAccess: new iam.PolicyDocument({
-          statements: [
-            new iam.PolicyStatement({
-              effect: iam.Effect.ALLOW,
-              actions: [
-                'secretsmanager:GetSecretValue',
-              ],
-              resources: [dbCredentials.secretArn],
-            }),
-          ],
-        }),
       },
     });
 
@@ -165,10 +125,15 @@ export class MiniatureTrackerStack extends cdk.Stack {
       serviceName: `miniature-tracker-${environment}`,
       cpu: environment === 'prod' ? 512 : 256,
       memoryLimitMiB: environment === 'prod' ? 1024 : 512,
-      desiredCount: environment === 'prod' ? 2 : 1,
+      // SQLite allows a single writer: run exactly one task and never overlap
+      // old and new tasks during a deployment.
+      desiredCount: 1,
+      minHealthyPercent: 0,
+      maxHealthyPercent: 100,
       taskImageOptions: {
         image: ecs.ContainerImage.fromAsset('..', {
           file: 'Dockerfile',
+          exclude: ['.git', 'target', '**/node_modules', 'infrastructure/cdk.out', 'infrastructure/node_modules'],
         }),
         containerPort: 3000,
         executionRole: taskExecutionRole,
@@ -182,15 +147,13 @@ export class MiniatureTrackerStack extends cdk.Stack {
           STORAGE_TYPE: 's3',
           AWS_REGION: this.region,
           S3_BUCKET: photoBucket.bucketName,
+          DATABASE_URL: 'sqlite:/data/miniature_tracker.db',
           RUST_LOG: environment === 'prod' ? 'info' : 'debug',
-        },
-        secrets: {
-          DATABASE_URL: ecs.Secret.fromSecretsManager(dbCredentials, 'connectionString'),
         },
       },
       publicLoadBalancer: true,
       listenerPort: 80,
-      protocol: ecsPatterns.ApplicationProtocol.HTTP,
+      protocol: elbv2.ApplicationProtocol.HTTP,
       healthCheckGracePeriod: cdk.Duration.seconds(60),
     });
 
@@ -204,26 +167,20 @@ export class MiniatureTrackerStack extends cdk.Stack {
       unhealthyThresholdCount: 3,
     });
 
-    // Allow ECS to connect to RDS
-    database.connections.allowFrom(fargateService.service, ec2.Port.tcp(5432));
-
-    // Auto Scaling
-    const scalableTarget = fargateService.service.autoScaleTaskCount({
-      minCapacity: 1,
-      maxCapacity: environment === 'prod' ? 10 : 3,
+    // Mount the EFS volume at /data and allow the task to reach it
+    const volumeName = 'database';
+    fargateService.taskDefinition.addVolume({
+      name: volumeName,
+      efsVolumeConfiguration: { fileSystemId: fileSystem.fileSystemId },
     });
-
-    scalableTarget.scaleOnCpuUtilization('CpuScaling', {
-      targetUtilizationPercent: 70,
-      scaleInCooldown: cdk.Duration.seconds(300),
-      scaleOutCooldown: cdk.Duration.seconds(60),
+    fargateService.taskDefinition.defaultContainer?.addMountPoints({
+      containerPath: '/data',
+      sourceVolume: volumeName,
+      readOnly: false,
     });
+    fileSystem.connections.allowDefaultPortFrom(fargateService.service);
 
-    scalableTarget.scaleOnMemoryUtilization('MemoryScaling', {
-      targetUtilizationPercent: 80,
-      scaleInCooldown: cdk.Duration.seconds(300),
-      scaleOutCooldown: cdk.Duration.seconds(60),
-    });
+    // No auto scaling: SQLite supports only one writer, so the service stays at one task.
 
     // CloudFront distribution for global content delivery
     const distribution = new cloudfront.Distribution(this, 'Distribution', {
@@ -268,14 +225,9 @@ export class MiniatureTrackerStack extends cdk.Stack {
       description: 'S3 Bucket for Photos',
     });
 
-    new cdk.CfnOutput(this, 'DatabaseEndpoint', {
-      value: database.instanceEndpoint.hostname,
-      description: 'RDS Database Endpoint',
-    });
-
-    new cdk.CfnOutput(this, 'DatabaseSecretArn', {
-      value: dbCredentials.secretArn,
-      description: 'Database Credentials Secret ARN',
+    new cdk.CfnOutput(this, 'DatabaseFileSystemId', {
+      value: fileSystem.fileSystemId,
+      description: 'EFS file system holding the SQLite database (/data)',
     });
   }
 }

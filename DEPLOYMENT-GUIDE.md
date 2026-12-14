@@ -72,8 +72,8 @@ This guide covers all deployment scenarios for the Miniature Painting Tracker ap
 |-------------|----------|---------|----------|
 | `local` | SQLite | Local files | Development |
 | `docker` | SQLite | Local files | Local testing |
-| `aws-dev` | PostgreSQL | S3 | AWS development |
-| `aws-prod` | PostgreSQL | S3 | AWS production |
+| `aws-dev` | SQLite (EFS) | S3 | AWS development |
+| `aws-prod` | SQLite (EFS) | S3 | AWS production |
 
 ## Local Deployment
 
@@ -136,17 +136,12 @@ This guide covers all deployment scenarios for the Miniature Painting Tracker ap
    ./scripts/deploy.sh -e dev  # or -e prod
    ```
 
-3. **Run Database Migrations**:
-   ```bash
-   ./scripts/migrate.sh -e dev  # or -e prod
-   ```
-
 ### AWS Resources Created
 
 - **VPC**: Multi-AZ with public/private subnets
-- **RDS**: PostgreSQL database with backups
+- **EFS**: SQLite database storage with backups
 - **S3**: Photo storage bucket
-- **ECS**: Fargate service with auto-scaling
+- **ECS**: Fargate service (single task, SQLite is single-writer)
 - **ALB**: Application Load Balancer
 - **CloudFront**: CDN for global delivery
 - **IAM**: Roles and policies
@@ -207,10 +202,7 @@ You can trigger deployments manually:
 
 ### AWS Migrations
 
-```bash
-cd infrastructure
-./scripts/migrate.sh -e dev  # or -e prod
-```
+Migrations run automatically when the application starts.
 
 ### Database Reset
 
@@ -386,7 +378,7 @@ aws ce get-cost-and-usage \
 
 ### AWS Production
 
-- Database: Automated RDS backups (7 days)
+- Database: EFS automatic backups (AWS Backup)
 - Photos: S3 versioning and cross-region replication
 - Infrastructure: CDK code in version control
 
@@ -394,10 +386,8 @@ aws ce get-cost-and-usage \
 
 1. **Database Recovery**:
    ```bash
-   # Restore from RDS snapshot
-   aws rds restore-db-instance-from-db-snapshot \
-     --db-instance-identifier miniature-tracker-restored \
-     --db-snapshot-identifier miniature-tracker-snapshot
+   # Restore the EFS recovery point with AWS Backup, then mount it at /data
+   aws backup list-recovery-points-by-resource --resource-arn <efs-file-system-arn>
    ```
 
 2. **Infrastructure Recovery**:
@@ -411,14 +401,12 @@ aws ce get-cost-and-usage \
 
 ### Horizontal Scaling
 
-- ECS auto-scaling based on CPU/memory
 - CloudFront for global content delivery
-- RDS read replicas for read-heavy workloads
+- The service runs a single task (SQLite is single-writer); scale vertically instead
 
 ### Vertical Scaling
 
 - Increase ECS task CPU/memory
-- Upgrade RDS instance type
 - Optimize database queries
 
 ### Performance Monitoring

@@ -38,4 +38,4 @@ Thumbs.db
 /backend/uploads/
 
 # Test coverage
-coverage/
+coverage/cdk.out/

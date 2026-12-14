@@ -84,13 +84,6 @@ jobs:
           --outputs-file outputs-$ENVIRONMENT.json \
           --context imageUri=$IMAGE_URI
     
-    - name: Run database migrations
-      env:
-        ENVIRONMENT: ${{ github.event.inputs.environment || 'dev' }}
-      run: |
-        cd infrastructure
-        ./scripts/migrate.sh -e $ENVIRONMENT
-    
     - name: Upload deployment outputs
       uses: actions/upload-artifact@v4
       with:

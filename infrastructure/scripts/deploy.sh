@@ -142,8 +142,7 @@ if [[ $? -eq 0 ]]; then
     
     print_info "Next steps:"
     echo "  1. Wait for the ECS service to become healthy (may take 5-10 minutes)"
-    echo "  2. Run database migrations: ./scripts/migrate.sh -e $ENVIRONMENT"
-    echo "  3. Access your application via the CloudFront URL above"
+    echo "  2. Access your application via the CloudFront URL above"
 else
     print_error "Deployment failed!"
     exit 1
