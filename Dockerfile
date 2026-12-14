@@ -34,7 +34,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # Final runtime stage
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 # Install runtime dependencies
 RUN apt-get update && apt-get install -y \
