@@ -130,11 +130,6 @@ cd frontend && npm test
 ./scripts/docker-prod.sh
 ```
 
-### Docker with PostgreSQL (cloud-like testing)
-```bash
-./scripts/docker-postgres.sh
-```
-
 ## ☁️ AWS Deployment
 
 Complete AWS infrastructure using CDK:
@@ -152,7 +147,7 @@ cd infrastructure
 ```
 
 **AWS Resources:**
-- **RDS PostgreSQL** - Production database
+- **RDS PostgreSQL** - Production database (⚠️ no longer supported by the backend, which is SQLite-only; the CDK stack needs reworking)
 - **S3** - Photo storage with proper permissions
 - **ECS Fargate** - Container hosting with auto-scaling
 - **Application Load Balancer** - Traffic distribution
@@ -163,7 +158,7 @@ cd infrastructure
 
 ### Backend (Rust)
 - **Framework**: Axum web framework
-- **Database**: SQLx with SQLite (local) / PostgreSQL (production)
+- **Database**: SQLx with SQLite
 - **Storage**: Abstracted storage layer (Local FS / S3)
 - **Testing**: Property-based testing with QuickCheck
 
@@ -194,7 +189,7 @@ PORT=3000
 
 **Production (AWS):**
 ```env
-DATABASE_URL=postgresql://...
+DATABASE_URL=sqlite:./miniature_tracker.db
 STORAGE_TYPE=s3
 S3_BUCKET=miniature-tracker-photos
 AWS_REGION=us-east-1

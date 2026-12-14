@@ -18,4 +18,4 @@ uuid = { workspace = true }
 # Database support
 # default-features = false drops the unused `any` and `json` features (and avoids
 # pulling sqlx-mysql / rsa into the dep tree — RUSTSEC-2023-0071).
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "sqlite", "postgres", "chrono", "uuid", "macros"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "sqlite", "chrono", "uuid", "macros"] }

@@ -46,7 +46,7 @@ jobs:
       id: rust-audit
       # --ignore RUSTSEC-2023-0071 --ignore RUSTSEC-2026-0459 --ignore RUSTSEC-2026-0543: rsa Marvin attack — only reachable via
       # sqlx-mysql, which we do NOT compile (sqlx is configured with
-      # default-features = false; only sqlite + postgres drivers active).
+      # default-features = false; only sqlite driver active).
       # sqlx-macros-core lists sqlx-mysql as an optional dep so it appears
       # in Cargo.lock regardless; cargo audit walks the lockfile, not the
       # resolved feature graph. Mirrored in backend/deny.toml.
@@ -212,21 +212,6 @@ jobs:
     name: Security Integration Tests
     runs-on: ubuntu-latest
     
-    services:
-      postgres:
-        image: postgres:15
-        env:
-          POSTGRES_PASSWORD: test_password
-          POSTGRES_USER: test_user
-          POSTGRES_DB: miniature_tracker_test
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
-    
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
@@ -245,16 +230,9 @@ jobs:
           backend/target/
         key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
     
-    - name: Setup test database
-      env:
-        DATABASE_URL: postgresql://test_user:test_password@localhost:5432/miniature_tracker_test
-      run: |
-        cd backend
-        cargo run --bin miniature-painting-tracker-backend -- --migrate
-    
     - name: Run security-focused integration tests
       env:
-        DATABASE_URL: postgresql://test_user:test_password@localhost:5432/miniature_tracker_test
+        DATABASE_URL: "sqlite::memory:"
         STORAGE_TYPE: local
         LOCAL_STORAGE_PATH: ./test_uploads
       run: |
