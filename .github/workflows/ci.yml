@@ -150,11 +150,21 @@ jobs:
           -e LOCAL_STORAGE_PATH=./uploads \
           miniature-tracker:test
         
-        # Wait for container to start
-        sleep 10
-        
-        # Test health endpoint
-        curl -f http://localhost:3000/health || exit 1
+        # Wait for the health endpoint (up to ~60s), dumping logs on failure
+        for i in $(seq 1 30); do
+          if curl -fs http://localhost:3000/health; then
+            echo "Health check passed"
+            ok=1
+            break
+          fi
+          sleep 2
+        done
+        if [ -z "$ok" ]; then
+          echo "Health check failed; container logs:"
+          docker logs test-container || true
+          docker stop test-container || true
+          exit 1
+        fi
         
         # Stop container
         docker stop test-container
